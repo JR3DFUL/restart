@@ -15,16 +15,18 @@ def _do_restart(reopen_current_file=True):
     else:
         relaunch_command = [sys.argv[0]]
     try:
+        # Properly quote paths with spaces
+        quoted_command = ' '.join(f'"{arg}"' if ' ' in arg else arg for arg in relaunch_command)
+
         # Delay the restart to ensure current instance fully closes first
         # This prevents race conditions with GPU cache files and other resources
         if os.name == 'nt':
-            # Windows: Properly quote paths with spaces
-            quoted_command = ' '.join(f'"{arg}"' if ' ' in arg else arg for arg in relaunch_command)
+            # Windows: Use timeout command
             delay_command = f'timeout /t 1 /nobreak >nul && start "" {quoted_command}'
             subprocess.Popen(delay_command, shell=True)
         else:
             # Linux/Mac: Use sleep command
-            delay_command = ['sh', '-c', f'sleep 1 && {" ".join(relaunch_command)}']
+            delay_command = ['sh', '-c', f'sleep 1 && {quoted_command}']
             subprocess.Popen(delay_command)
         bpy.ops.wm.quit_blender()
     except Exception as error_instance:
